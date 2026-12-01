@@ -74,6 +74,18 @@
           } catch (e) {}
         };
         window.applyETLTheme(window.getETLTheme());
+        // Session and Progress panels can be hidden (Settings) for clean screen captures.
+        var PKEY = 'etl:hideStats';
+        window.getETLHideStats = function () {
+          try { return localStorage.getItem(PKEY) === '1'; } catch (e) { return false; }
+        };
+        window.applyETLHideStats = function (hide) {
+          var el = document.documentElement;
+          if (hide) el.setAttribute('data-hide-stats', '1');
+          else el.removeAttribute('data-hide-stats');
+          try { localStorage.setItem(PKEY, hide ? '1' : '0'); } catch (e) {}
+        };
+        window.applyETLHideStats(window.getETLHideStats());
       } catch (e) {}
     })();
   </script>
@@ -592,6 +604,7 @@
     .bench-center { min-width: 0; }
     .bench-left, .bench-right { min-width: 0; }
     .bench-right { display: flex; flex-direction: column; gap: 16px; }
+    html[data-hide-stats] .session-card, html[data-hide-stats] .progress-card { display: none !important; }
 
     /* Left course/progress rail is desktop-only; on mobile the curriculum
        stays reachable via the header button + the slide-out drawer. */
@@ -865,7 +878,7 @@
     // Shown in both module footers so the running build is verifiable at a
     // glance (matches the Troubleshooting Lab convention). Bump on every
     // promote to match the release tag; staging labels itself automatically.
-    const APP_VERSION = "v2.25";
+    const APP_VERSION = "v2.26";
     try { window.__ETL_VERSION = APP_VERSION; } catch (e) {}
     const VERSION_LABEL = APP_VERSION + (((typeof window !== "undefined") && /staging/i.test(window.location.pathname)) ? " · staging" : "");
     // Membership upgrade URL — centralized so it's one line to update if it ever changes.
@@ -1271,6 +1284,26 @@
         </div>
       );
     }
+    // Session and Progress panels: show or hide. Same pattern as ThemeControl.
+    function PanelsControl() {
+      const [hidden, setHidden] = React.useState(function () {
+        return !!(typeof window !== "undefined" && window.getETLHideStats && window.getETLHideStats());
+      });
+      const choose = function (h) {
+        setHidden(h);
+        if (window.applyETLHideStats) window.applyETLHideStats(h);
+      };
+      return (
+        <div>
+          <div className="eyebrow mb-2">Session and Progress panels</div>
+          <div className="seg w-full" style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
+            <button className={!hidden ? "active" : ""} onClick={function () { choose(false); }}>Show</button>
+            <button className={hidden ? "active" : ""} onClick={function () { choose(true); }}>Hide</button>
+          </div>
+          <p className="text-[10px] font-mono text-mute mt-2 leading-relaxed">Hides the Session and Progress panels. Scores are still recorded. Saved on this device.</p>
+        </div>
+      );
+    }
     // ---- Skill stats: per-skill accuracy + daily practice history (localStorage) ----
     // Shared by both modules. EQ records per octave band (third-octave answers are
     // bucketed to the nearest octave band); Compression records per control plus
@@ -1319,7 +1352,7 @@
       // under 1024px unless .open; the toggle itself is hidden on desktop).
       const [expanded, setExpanded] = useState(false);
       return (
-        <section className="card p-5 sm:p-6">
+        <section className="card progress-card p-5 sm:p-6">
           <div className="flex items-center justify-between mb-1"><div className="eyebrow">Progress</div><div className="font-mono text-[10px] text-mute">{total} answered</div></div>
           <div className="font-mono text-[10px] text-mute mb-4">{streakDays > 0 ? ("Streak " + streakDays + (streakDays === 1 ? " day" : " days") + " · ") : ""}Today {today}</div>
           <div className={"flex flex-col gap-2 prog-bars" + (expanded ? " open" : "")}>
@@ -2546,6 +2579,7 @@
               <div className="flex items-center justify-between p-5 border-b rule"><div className="eyebrow">Settings</div><button className="btn btn-ghost" onClick={() => setShowDrawer(false)} aria-label="Close"><CloseGlyph /></button></div>
               <div className="w-full max-w-2xl mx-auto p-5 flex flex-col gap-6 overflow-y-auto">
                 <ThemeControl />
+                <PanelsControl />
                 <p className="text-xs text-mute leading-relaxed">Custom settings are for free Practice. Changing one here leaves the current level.</p>
                 <div>
                   <div className="eyebrow mb-2">Source</div>
@@ -6342,6 +6376,9 @@
               {/* Appearance (global light/dark) */}
               <section>
                 <ThemeControl />
+              </section>
+              <section>
+                <PanelsControl />
               </section>
 
               {/* Frequency cues on answer buttons (vowel / sibilance / haptic) */}
