@@ -878,7 +878,7 @@
     // Shown in both module footers so the running build is verifiable at a
     // glance (matches the Troubleshooting Lab convention). Bump on every
     // promote to match the release tag; staging labels itself automatically.
-    const APP_VERSION = "v2.26";
+    const APP_VERSION = "v2.27";
     try { window.__ETL_VERSION = APP_VERSION; } catch (e) {}
     const VERSION_LABEL = APP_VERSION + (((typeof window !== "undefined") && /staging/i.test(window.location.pathname)) ? " · staging" : "");
     // Membership upgrade URL — centralized so it's one line to update if it ever changes.
@@ -1304,18 +1304,109 @@
         </div>
       );
     }
+    // Sound check: plays a short burst of pink noise through its own audio context,
+    // separate from the training engine, then asks whether it was heard. It also
+    // checks whether the browser actually ran the audio clock, which tells "the
+    // browser blocked sound" apart from "sound played but the device is muted".
+    function SoundCheck({ compact }) {
+      const [state, setState] = React.useState("idle"); // idle | playing | ask | ok | fix | blocked | unsupported
+      const play = async () => {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) { setState("unsupported"); return; }
+        let ctx;
+        try {
+          ctx = new AC();
+          if (ctx.state === "suspended") { try { await ctx.resume(); } catch (e) {} }
+          const dur = 1.5, sr = ctx.sampleRate, len = Math.floor(sr * dur);
+          const buf = ctx.createBuffer(1, len, sr); const ch = buf.getChannelData(0);
+          // Pink noise (Paul Kellet's filter), 30 ms fades so it does not click.
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0; const fade = Math.floor(sr * 0.03);
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.96900 * b2 + w * 0.1538520;
+            b3 = 0.86650 * b3 + w * 0.3104856; b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
+            let v = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+            const env = Math.min(1, i / fade, (len - 1 - i) / fade);
+            ch[i] = v * env;
+          }
+          const src = ctx.createBufferSource(); src.buffer = buf;
+          const g = ctx.createGain(); g.gain.value = 0.5;
+          src.connect(g); g.connect(ctx.destination);
+          const t0 = ctx.currentTime; src.start();
+          setState("playing");
+          await new Promise(r => setTimeout(r, dur * 1000 + 250));
+          const ran = ctx.state === "running" && ctx.currentTime - t0 > dur * 0.5;
+          setState(ran ? "ask" : "blocked");
+        } catch (e) {
+          setState("blocked");
+        } finally {
+          if (ctx) { try { ctx.close(); } catch (e) {} }
+        }
+      };
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const mac = !ios && /Mac/.test(navigator.platform || navigator.userAgent);
+      const fixes = [
+        "Turn your device volume up and make sure it is not muted.",
+        ios ? "On iPhone or iPad, flip the ring/silent switch to ring. Silent mode mutes the Lab." : null,
+        "Check where the sound is going. Headphones or a Bluetooth speaker may be connected.",
+        "Make sure this browser tab is not muted.",
+        mac ? "On a Mac, open System Settings, then Sound, and check the Output device." : null,
+        "Still nothing? Reload the page, or open the Lab in Chrome."
+      ].filter(Boolean);
+      const small = "text-[10px] font-mono text-mute leading-relaxed";
+      return (
+        <div data-sound-check={state}>
+          {!compact && <div className="eyebrow mb-2">Sound check</div>}
+          {(state === "idle" || state === "ok" || state === "fix" || state === "blocked") && (
+            <button className="btn btn-ghost w-full" onClick={play}>{state === "idle" ? "Test your sound" : "Play the test sound again"}</button>
+          )}
+          {state === "idle" && !compact && <p className={small + " mt-2"}>Plays a short burst of pink noise so you can check your speakers or headphones.</p>}
+          {state === "playing" && <p className="text-sm" role="status">Playing a short burst of pink noise…</p>}
+          {state === "ask" && (
+            <div role="group" aria-label="Did you hear the test sound?">
+              <p className="text-sm mb-3">Did you hear it?</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button className="btn btn-solid w-full" onClick={() => setState("ok")} autoFocus>Yes</button>
+                <button className="btn btn-ghost w-full" onClick={() => setState("fix")}>No</button>
+              </div>
+            </div>
+          )}
+          {state === "ok" && <p className={small + " mt-2"} role="status">Your sound is working.</p>}
+          {state === "fix" && (
+            <div className="mt-3" role="status">
+              <p className="text-sm mb-2">Your browser played the sound, so the volume is being lost on the way out. Try these:</p>
+              <ul className="flex flex-col gap-1" style={{ listStyle: "disc", paddingLeft: 18, margin: 0 }}>
+                {fixes.map((f, i) => <li key={i} className="text-xs text-mute leading-relaxed">{f}</li>)}
+              </ul>
+            </div>
+          )}
+          {state === "blocked" && <p className="text-sm mt-3" role="status">Your browser did not start the sound. Reload the page and try again. If it keeps happening, open the Lab in Chrome.</p>}
+          {state === "unsupported" && <p className="text-sm" role="status">This browser cannot play the Lab's audio. Open the Lab in Chrome, Firefox or Safari.</p>}
+        </div>
+      );
+    }
     // ---- Skill stats: per-skill accuracy + daily practice history (localStorage) ----
     // Shared by both modules. EQ records per octave band (third-octave answers are
     // bucketed to the nearest octave band); Compression records per control plus
     // detect. Day counts power the practice streak. All-time counters; ~1 KB.
     const SKILL_KEY = "au_skill_stats_v1";
-    const skillLoad = () => { try { const v = JSON.parse(localStorage.getItem(SKILL_KEY) || "{}") || {}; return { eq: v.eq || {}, comp: v.comp || {}, days: v.days || {} }; } catch (e) { return { eq: {}, comp: {}, days: {} }; } };
+    // mix: EQ mix-ups, keyed "<actual band>><guessed band>" (both octave bands), counted.
+    const skillLoad = () => { try { const v = JSON.parse(localStorage.getItem(SKILL_KEY) || "{}") || {}; return { eq: v.eq || {}, comp: v.comp || {}, days: v.days || {}, mix: v.mix || {} }; } catch (e) { return { eq: {}, comp: {}, days: {}, mix: {} }; } };
     const skillSave = (d) => { try { localStorage.setItem(SKILL_KEY, JSON.stringify(d)); } catch (e) {} };
     const skillToday = () => { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); };
     const SkillStats = {
       record(module, key, correct) {
         const d = skillLoad(); const m = d[module]; const s = m[key] || { c: 0, t: 0 };
         s.t += 1; if (correct) s.c += 1; m[key] = s; skillSave(d);
+      },
+      // A wrong band answer: what was played vs what the learner picked. Both are
+      // bucketed to octave bands; a guess inside the right octave is not a mix-up.
+      mixUp(actualFreq, guessFreq) {
+        if (!actualFreq || !guessFreq) return;
+        const a = nearestOctave(actualFreq), g = nearestOctave(guessFreq);
+        if (a === g) return;
+        const d = skillLoad(); const k = a + ">" + g;
+        d.mix[k] = (d.mix[k] || 0) + 1; skillSave(d);
       },
       bumpDay() {
         const d = skillLoad(); const day = skillToday();
@@ -1374,6 +1465,48 @@
             <>
               <button className="btn btn-ghost w-full mt-4" onClick={() => onWeakSpots(weak)} disabled={disabled || !ready}>{weakLabel || "Practice weak spots"}</button>
               {!ready && <p className="text-[10px] font-mono text-mute mt-2 leading-relaxed">Unlocks once you have answered enough rounds to show where to focus.</p>}
+            </>
+          )}
+        </section>
+      );
+    }
+    // EQ mix-up map: which band each learner most often hears as another band.
+    // Fed by SkillStats.mixUp on wrong single-filter answers. A pair shows once it has
+    // happened at least twice, so one stray click does not become a "pattern".
+    const MIXUP_MIN = 2;
+    function topMixUps(mix, n) {
+      return Object.keys(mix || {})
+        .map(k => { const parts = k.split(">"); return { a: Number(parts[0]), g: Number(parts[1]), n: mix[k] }; })
+        .filter(p => p.a && p.g && p.n >= MIXUP_MIN)
+        .sort((x, y) => y.n - x.n || x.a - y.a)
+        .slice(0, n);
+    }
+    function MixUpCard({ labelFor, onPractice, disabled }) {
+      const pairs = topMixUps(SkillStats.data().mix, 3);
+      const bands = [];
+      pairs.forEach(p => { [p.a, p.g].forEach(b => { if (!bands.includes(b)) bands.push(b); }); });
+      bands.sort((x, y) => x - y);
+      return (
+        <section className="card progress-card p-5 sm:p-6" aria-label="Mix-ups">
+          <div className="flex items-center justify-between mb-1"><div className="eyebrow">Mix-ups</div>{pairs.length > 0 && <div className="font-mono text-[10px] text-mute">Most common</div>}</div>
+          {pairs.length === 0 ? (
+            <p className="text-[10px] font-mono text-mute mt-2 leading-relaxed">Builds as you practice. When you pick the wrong band, this shows which band you heard it as.</p>
+          ) : (
+            <>
+              <div className="flex flex-col gap-2 mt-3">
+                {pairs.map(p => (
+                  <div key={p.a + ">" + p.g} className="flex items-center justify-between" aria-label={labelFor(p.a) + " heard as " + labelFor(p.g) + ", " + p.n + " times"}>
+                    <span className="font-mono text-[11px]" style={{ color: "var(--ink-2)" }}>
+                      <span style={{ color: "var(--ink)" }}>{labelFor(p.a)}</span>
+                      <span style={{ color: "var(--ink-3)" }}> heard as </span>
+                      <span style={{ color: "var(--accent)" }}>{labelFor(p.g)}</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-mute">{p.n}×</span>
+                  </div>
+                ))}
+              </div>
+              <button className="btn btn-ghost w-full mt-4" onClick={() => onPractice(bands)} disabled={disabled}>Practice these bands</button>
+              <p className="text-[10px] font-mono text-mute mt-2 leading-relaxed">A short Identify session using only {bands.map(labelFor).join(", ")}.</p>
             </>
           )}
         </section>
@@ -1586,6 +1719,7 @@
               <>
                 <p className="text-sm mb-6 leading-relaxed text-mute">Browsers need a click before audio can play.</p>
                 <button className="btn btn-solid w-full" onClick={onUnlock} autoFocus>Enable Audio</button>
+                <div className="mt-3"><SoundCheck compact /></div>
                 {isMobile() && (<p className="text-xs mt-4 text-mute leading-relaxed">Best with studio monitors or headphones. Make sure your device volume is up.</p>)}
               </>
             ) : (
@@ -1599,6 +1733,8 @@
                   {modBtn("compression", "Compression", false)}
                 </div>
                 {onUnlockFresh && (<button className="btn btn-ghost w-full mt-3" onClick={onUnlockFresh} disabled={isLoading}>Start a fresh practice</button>)}
+                <div className="divider mt-5 mb-4"></div>
+                <SoundCheck compact />
                 {isMobile() && (<p className="text-xs mt-4 text-mute leading-relaxed">Best with studio monitors or headphones. Make sure your device volume is up.</p>)}
               </>
             )}
@@ -2580,6 +2716,7 @@
               <div className="w-full max-w-2xl mx-auto p-5 flex flex-col gap-6 overflow-y-auto">
                 <ThemeControl />
                 <PanelsControl />
+                <SoundCheck />
                 <p className="text-xs text-mute leading-relaxed">Custom settings are for free Practice. Changing one here leaves the current level.</p>
                 <div>
                   <div className="eyebrow mb-2">Source</div>
@@ -4962,6 +5099,11 @@
           SkillStats.bumpDay();
           if (Array.isArray(round.filters) && round.filters.length > 1) round.filters.forEach(f => SkillStats.record("eq", String(nearestOctave(f.freq)), correct));
           else if (round.freq) SkillStats.record("eq", String(nearestOctave(round.freq)), correct);
+          // Mix-up map: on a wrong single-filter answer, note which band they picked instead.
+          if (!isTimeout && !correct && round.freq && !(Array.isArray(round.filters) && round.filters.length > 1)) {
+            const picked = mode === "Identify" ? guessFreq : answerFreq;
+            if (picked && picked !== round.freq) SkillStats.mixUp(round.freq, picked);
+          }
         } catch (e) {}
         liveNonceRef.current++;
         setLiveMsg((isTimeout ? "Time up" : (correct ? "Correct" : "Not quite")) + (liveNonceRef.current % 2 ? " " : ""));
@@ -5120,6 +5262,21 @@
         setShowManualSetup(false);
         setShowCurriculum(false);
         setTimeout(() => applyTaskSpec(task), 50);
+      };
+
+      // Mix-up practice: a short Identify session using only the bands the learner confuses.
+      const practiceMixUps = (bands) => {
+        if (!bands || bands.length < 2) return;
+        startManualSession({
+          ...manualConfig,
+          mode: "Identify",
+          freqPool: bands.slice(),
+          resolution: "octaves",
+          filterCount: 1,
+          rounds: 10,
+          gainOptions: null,
+          timeLimitSec: 0
+        });
       };
 
       // Weak-spot practice: a short Identify session drawn from the lowest-accuracy bands.
@@ -6211,6 +6368,9 @@
                 {!isLearnMode && (
                 <ProgressPanel module="eq" keys={OCTAVE_BANDS.map(String)} labelFor={(k) => bandLabel(Number(k))} minAttempts={6} weakCount={3} onWeakSpots={practiceWeakBands} weakLabel="Practice weak bands" disabled={!audioReady} />
                 )}
+                {!isLearnMode && !IS_FREE && (
+                <MixUpCard labelFor={(f) => bandLabel(Number(f))} onPractice={practiceMixUps} disabled={!audioReady} />
+                )}
 
                 {/* Free tier: persistent membership card. Present, never a popup. */}
                 {IS_FREE && !isLearnMode && (
@@ -6379,6 +6539,9 @@
               </section>
               <section>
                 <PanelsControl />
+              </section>
+              <section>
+                <SoundCheck />
               </section>
 
               {/* Frequency cues on answer buttons (vowel / sibilance / haptic) */}
