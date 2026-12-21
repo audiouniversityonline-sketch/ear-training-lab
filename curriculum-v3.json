@@ -3,7 +3,7 @@
   "levels": [
     {
       "id": 1,
-      "name": "Foundations",
+      "name": "Level 1",
       "subtitle": "Boost and cut training across nine octave bands",
       "weeks": [
         {
@@ -539,7 +539,7 @@
     },
     {
       "id": 2,
-      "name": "Advanced",
+      "name": "Level 2",
       "subtitle": "Two and three simultaneous bands at 6 dB, peaks and dips",
       "unlock": {
         "completionsPerWeek": 3,
@@ -1115,7 +1115,7 @@
     },
     {
       "id": 3,
-      "name": "Mastery",
+      "name": "Level 3",
       "subtitle": "Mixed gains, 3 dB moves, third octave bands, and real program material",
       "unlock": {
         "completionsPerWeek": 3,
