@@ -2972,7 +2972,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       schemaVersion: 1,
       levels: [{
         id: 1,
-        name: "Foundations",
+        name: "Level 1",
         subtitle: "Boost and cut training across nine octave bands",
         weeks: [
           {
@@ -3357,7 +3357,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         const prevStamp = stamps[prev.week];
         const msLeft = prevStamp ? Math.max(0, prevStamp + gapMs - Date.now()) : gapMs;
         const daysLeft = Math.max(1, Math.ceil(msLeft / 864e5));
-        const reason = runsLeft > 0 ? "Run each Level " + prev.week + " task " + need + " times. " + runs + " of " + need + " full runs so far." : msLeft > 0 ? "Opens " + daysLeft + (daysLeft === 1 ? " day" : " days") + " after Level " + prev.week + " unlocked." : "Opens on your next visit.";
+        const reason = runsLeft > 0 ? "Run each Week " + prev.week + " task " + need + " times. " + runs + " of " + need + " full runs so far." : msLeft > 0 ? "Opens " + daysLeft + (daysLeft === 1 ? " day" : " days") + " after Week " + prev.week + " unlocked." : "Opens on your next visit.";
         out[w.week] = { unlocked: false, reason, runsLeft, msLeft };
       });
       return out;
@@ -3663,7 +3663,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         ...activeLevels.map((l) => ({ id: l.id, name: l.name, locked: false, entryLocked: levelEntryStatus(l, progress).locked })),
         ...lockedLevels.map((l) => ({ id: l.id, name: l.name, locked: true }))
       ];
-      const headerTitle = viewLevelLocked && lockedLevel ? lockedLevel.name : freeTaste ? "Free exercises" : (activeLevel == null ? void 0 : activeLevel.name) ? `${activeLevel.name} \xB7 ${weeks.length} Levels` : "Levels";
+      const headerTitle = viewLevelLocked && lockedLevel ? lockedLevel.name : freeTaste ? "Free exercises" : (activeLevel == null ? void 0 : activeLevel.name) ? `${activeLevel.name} \xB7 ${weeks.length} Weeks` : "Levels";
       return /* @__PURE__ */ React.createElement("div", { className: inline ? "max-w-3xl mx-auto w-full px-4 sm:px-6 py-8" : "overlay", onClick: inline ? void 0 : onClose }, /* @__PURE__ */ React.createElement(
         "div",
         {
@@ -3709,11 +3709,11 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
               style: locked ? { opacity: 0.45, cursor: "not-allowed" } : {},
               title: locked ? weekLockReason(w.week) : void 0
             },
-            /* @__PURE__ */ React.createElement("div", { className: "num" }, "Level ", w.week, locked ? " \xB7 Locked" : ""),
+            /* @__PURE__ */ React.createElement("div", { className: "num" }, "Week ", w.week, locked ? " \xB7 Locked" : ""),
             /* @__PURE__ */ React.createElement("div", { className: "title" }, w.lessonTitle),
             /* @__PURE__ */ React.createElement("div", { className: "meta" }, locked ? weekLockReason(w.week) : w.tasks.length + " tasks")
           );
-        })), weekPlan && /* @__PURE__ */ React.createElement("div", { className: freeTaste ? "" : "border-t rule pt-6" }, !freeTaste && /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline justify-between mb-3" }, /* @__PURE__ */ React.createElement("div", { className: "eyebrow" }, "Level ", weekPlan.week, " Tasks"), /* @__PURE__ */ React.createElement("div", { className: "text-xs text-mute leading-relaxed hidden sm:block max-w-sm text-right" }, 'Tap a task to start it. Use "Mark complete" for tasks you already finished before this update.')), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, weekPlan.tasks.map((t, i) => {
+        })), weekPlan && /* @__PURE__ */ React.createElement("div", { className: freeTaste ? "" : "border-t rule pt-6" }, !freeTaste && /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline justify-between mb-3" }, /* @__PURE__ */ React.createElement("div", { className: "eyebrow" }, "Week ", weekPlan.week, " Tasks"), /* @__PURE__ */ React.createElement("div", { className: "text-xs text-mute leading-relaxed hidden sm:block max-w-sm text-right" }, 'Tap a task to start it. Use "Mark complete" for tasks you already finished before this update.')), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, weekPlan.tasks.map((t, i) => {
           var _a;
           const entry = readProgress((_a = levelProgress[weekPlan.week]) == null ? void 0 : _a[i]);
           const isCurrent = viewLevelId === currentLevelId && weekPlan.week === currentWeek && i === currentTaskIndex;
@@ -3791,7 +3791,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             className: "week-card",
             style: { opacity: 0.55, cursor: "default", pointerEvents: "none", minHeight: "auto", padding: "14px" }
           },
-          /* @__PURE__ */ React.createElement("div", { className: "num" }, "Level ", weekNum),
+          /* @__PURE__ */ React.createElement("div", { className: "num" }, "Week ", weekNum),
           /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5 mt-1" }, /* @__PURE__ */ React.createElement("svg", { width: "11", height: "11", viewBox: "0 0 12 12", fill: "none", stroke: "currentColor", strokeWidth: "1.3", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("rect", { x: "2.5", y: "5.5", width: "7", height: "5.5", rx: "0.5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 5.5V3.5a2 2 0 014 0v2" })), /* @__PURE__ */ React.createElement("span", { className: "font-mono text-[10px] tracking-wide" }, "Members"))
         ))), /* @__PURE__ */ React.createElement("a", { href: MEMBERSHIP_URL, target: "_blank", rel: "noopener", className: "btn btn-solid", style: { textDecoration: "none" } }, "Become a Member \u2192")), viewLevelLocked && lockedLevel && lockedLevel.status === "coming_soon" && /* @__PURE__ */ React.createElement("div", { className: "card-dark p-6", style: { position: "relative" } }, /* @__PURE__ */ React.createElement("div", { className: "eyebrow mb-2", style: { color: "var(--ink-3)" } }, "Coming Soon"), /* @__PURE__ */ React.createElement("div", { className: "font-display font-bold italic text-2xl leading-tight mb-3" }, lockedLevel.name), /* @__PURE__ */ React.createElement("p", { className: "text-sm leading-relaxed mb-4", style: { color: "var(--ink)" } }, "Audio University releases new training levels regularly. Members get every level as it ships."), /* @__PURE__ */ React.createElement("a", { href: MEMBERSHIP_URL, target: "_blank", rel: "noopener", className: "btn btn-solid", style: { textDecoration: "none" } }, "Become a Member \u2192")))
       ));

@@ -2793,7 +2793,7 @@
       schemaVersion: 1,
       levels: [{
         id: 1,
-        name: "Foundations",
+        name: "Level 1",
         subtitle: "Boost and cut training across nine octave bands",
         weeks: [
         { week: 1,  lessonTitle: "Intro to Formants + Matching",
@@ -3301,8 +3301,8 @@
         const msLeft = prevStamp ? Math.max(0, prevStamp + gapMs - Date.now()) : gapMs;
         const daysLeft = Math.max(1, Math.ceil(msLeft / 86400000));
         const reason = runsLeft > 0
-          ? "Run each Level " + prev.week + " task " + need + " times. " + runs + " of " + need + " full runs so far."
-          : (msLeft > 0 ? "Opens " + daysLeft + (daysLeft === 1 ? " day" : " days") + " after Level " + prev.week + " unlocked." : "Opens on your next visit.");
+          ? "Run each Week " + prev.week + " task " + need + " times. " + runs + " of " + need + " full runs so far."
+          : (msLeft > 0 ? "Opens " + daysLeft + (daysLeft === 1 ? " day" : " days") + " after Week " + prev.week + " unlocked." : "Opens on your next visit.");
         out[w.week] = { unlocked: false, reason, runsLeft, msLeft };
       });
       return out;
@@ -3770,7 +3770,7 @@
         ? lockedLevel.name
         : freeTaste
           ? "Free exercises"
-          : (activeLevel?.name ? `${activeLevel.name} · ${weeks.length} Levels` : "Levels");
+          : (activeLevel?.name ? `${activeLevel.name} · ${weeks.length} Weeks` : "Levels");
 
       return (
         <div className={inline ? "max-w-3xl mx-auto w-full px-4 sm:px-6 py-8" : "overlay"} onClick={inline ? undefined : onClose}>
@@ -3866,7 +3866,7 @@
                     style={locked ? { opacity: 0.45, cursor: 'not-allowed' } : {}}
                     title={locked ? weekLockReason(w.week) : undefined}
                   >
-                    <div className="num">Level {w.week}{locked ? ' · Locked' : ''}</div>
+                    <div className="num">Week {w.week}{locked ? ' · Locked' : ''}</div>
                     <div className="title">{w.lessonTitle}</div>
                     <div className="meta">{locked ? weekLockReason(w.week) : (w.tasks.length + " tasks")}</div>
                   </button>
@@ -3879,7 +3879,7 @@
                 <div className={freeTaste ? "" : "border-t rule pt-6"}>
                   {!freeTaste && (
                   <div className="flex items-baseline justify-between mb-3">
-                    <div className="eyebrow">Level {weekPlan.week} Tasks</div>
+                    <div className="eyebrow">Week {weekPlan.week} Tasks</div>
                     <div className="text-xs text-mute leading-relaxed hidden sm:block max-w-sm text-right">
                       Tap a task to start it. Use "Mark complete" for tasks you already finished before this update.
                     </div>
@@ -4020,7 +4020,7 @@
                         className="week-card"
                         style={{ opacity: 0.55, cursor: 'default', pointerEvents: 'none', minHeight: 'auto', padding: '14px' }}
                       >
-                        <div className="num">Level {weekNum}</div>
+                        <div className="num">Week {weekNum}</div>
                         <div className="flex items-center gap-1.5 mt-1">
                           <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
                             <rect x="2.5" y="5.5" width="7" height="5.5" rx="0.5" />

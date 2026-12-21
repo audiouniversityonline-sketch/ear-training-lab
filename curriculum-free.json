@@ -17,8 +17,8 @@
     }
   ],
   "lockedLevels": [
-    { "id": 1, "name": "Foundations", "subtitle": "15-week curriculum, octave-band boost and cut training", "weekCount": 15, "status": "members" },
-    { "id": 2, "name": "Level Two", "subtitle": "Coming soon", "weekCount": null, "status": "coming_soon" },
-    { "id": 3, "name": "Level Three", "subtitle": "Coming soon", "weekCount": null, "status": "coming_soon" }
+    { "id": 1, "name": "Level 1", "subtitle": "15-week curriculum, octave-band boost and cut training", "weekCount": 15, "status": "members" },
+    { "id": 2, "name": "Level 2", "subtitle": "Coming soon", "weekCount": null, "status": "coming_soon" },
+    { "id": 3, "name": "Level 3", "subtitle": "Coming soon", "weekCount": null, "status": "coming_soon" }
   ]
 }
