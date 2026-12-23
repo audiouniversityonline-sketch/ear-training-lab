@@ -47,6 +47,10 @@ Because Pages deploys from `main`, **anything pushed to `main` is live immediate
 
 When juggling two files starts to feel limiting, the upgrade is **Cloudflare Pages** pointed at this repo: production from `main`, plus an automatic private preview URL for every branch/PR, on a separate origin (which also isolates `localStorage`). It requires changing the Circle iframe URL once, so hold off until the two-file flow feels limiting.
 
+## Email sign-up (free version)
+
+The free version (`lab.html?free=1`) asks for a name and email after five answers. Kit answers 200 even when it holds a sign-up for its security check, so `submitToKit` reads the status: a held visitor sees Kit's check in the box and continues once they pass it. If Kit can't be reached, or its check page never loads, the visitor gets in.
+
 ## Progress
 
 Learner progress is saved in the browser via `localStorage`, keyed by each level's stable `id` (storage schema v2, auto-migrates legacy v1). Keep `id`s stable and append new content rather than renumbering, so content updates never reset a learner's progress.

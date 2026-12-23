@@ -887,17 +887,38 @@
     // form endpoint with our own styled field instead of embedding Kit's hosted form.
     const KIT_FORM_ID = "9577831";
     const isValidEmail = (s) => typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
-    function submitToKit(email, firstName) {
-      if (!KIT_FORM_ID) return Promise.resolve(false);
+    // Kit answers 200 even when it did NOT save the sign-up, so read the status in
+    // the body: "success" is saved, "quarantined" is held until the visitor passes
+    // Kit's security check at `url`, anything else is refused (usually the address).
+    // Resolves to { state: "saved" | "check" | "refused" | "offline", url }. A
+    // network failure or a slow answer must not trap a visitor behind the gate, so
+    // those come back "offline" and the gate lets them through.
+    const isKitUrl = (u) => {
       try {
-        const payload = { email_address: String(email).trim() };
-        if (firstName && String(firstName).trim()) payload.first_name = String(firstName).trim();
-        return fetch("https://app.kit.com/forms/" + KIT_FORM_ID + "/subscriptions", {
+        const x = new URL(u);
+        return x.protocol === "https:" && /(^|\.)(kit|convertkit)\.com$/.test(x.hostname);
+      } catch (e) { return false; }
+    };
+    function submitToKit(email, firstName) {
+      if (!KIT_FORM_ID) return Promise.resolve({ state: "offline" });
+      try {
+        // Same body as Kit's own form: the name goes in fields[first_name].
+        const body = new URLSearchParams();
+        body.set("email_address", String(email).trim());
+        const fn = String(firstName || "").trim();
+        if (fn) body.set("fields[first_name]", fn);
+        const post = fetch("https://app.kit.com/forms/" + KIT_FORM_ID + "/subscriptions", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify(payload),
-        }).then(() => true).catch(() => false);
-      } catch (e) { return Promise.resolve(false); }
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
+          body: body.toString(),
+        }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+          if (!j) return { state: "offline" };
+          if (j.status === "success") return { state: "saved" };
+          if (j.status === "quarantined" && isKitUrl(j.url)) return { state: "check", url: j.url };
+          return { state: j.errors ? "refused" : "offline" };
+        }).catch(() => ({ state: "offline" }));
+        return Promise.race([post, new Promise((done) => setTimeout(() => done({ state: "offline" }), 8000))]);
+      } catch (e) { return Promise.resolve({ state: "offline" }); }
     }
 
     /* ============================================================
@@ -1529,6 +1550,33 @@
       );
     }
 
+    // Kit's security check, shown the way Kit's own form script shows it: its page in
+    // a frame, which posts ckjs:guard:loaded, ckjs:guard:size and ckjs:guard:confirmed.
+    // If none of those arrive, the page failed, so onDone runs and the visitor gets in.
+    function KitCheck({ url, onDone }) {
+      const ref = useRef(null);
+      const doneRef = useRef(onDone);
+      doneRef.current = onDone;
+      const [height, setHeight] = useState(420);
+      useEffect(() => {
+        let over = false;
+        const finish = () => { if (!over) { over = true; doneRef.current(); } };
+        const timer = setTimeout(finish, 15000);
+        const hear = (e) => {
+          if (!ref.current || e.source !== ref.current.contentWindow || !isKitUrl(e.origin)) return;
+          const d = e.data || {};
+          if (d.name === "ckjs:guard:loaded" || d.name === "ckjs:guard:size") clearTimeout(timer);
+          if (d.name === "ckjs:guard:size" && d.height > 0) setHeight(Math.min(Math.max(d.height, 200), 900));
+          if (d.name === "ckjs:guard:confirmed") { clearTimeout(timer); finish(); }
+        };
+        window.addEventListener("message", hear);
+        return () => { over = true; clearTimeout(timer); window.removeEventListener("message", hear); };
+      }, [url]);
+      return (
+        <iframe ref={ref} src={url} title="Kit security check" style={{ display: "block", width: "100%", height, border: 0, borderRadius: 8, background: "#fff" }} />
+      );
+    }
+
     // Hard email gate, shown after the first free set. Email is required to continue:
     // no skip, no dismiss. On submit it records the email and calls onDone, which moves
     // the user on to the next set. The membership pitch is separate (MemberNudge), shown
@@ -1539,18 +1587,33 @@
       const [firstName, setFirstName] = useState("");
       const [email, setEmail] = useState("");
       const [err, setErr] = useState("");
+      const [busy, setBusy] = useState(false);
+      const [checkUrl, setCheckUrl] = useState(null); // Kit's security check, when it asks for one
+      const finish = () => {
+        try { localStorage.setItem(FREE_FLAGS.subscribed, "true"); } catch (e) {}
+        onDone();
+      };
       const field = (bad) => ({ width: "100%", boxSizing: "border-box", padding: "11px 13px", fontSize: 14, background: "var(--panel-2)", color: "var(--ink)", borderRadius: 8, border: "1px solid " + (bad ? "var(--hot)" : "var(--line-2)"), outline: "none" });
       const submit = () => {
         if (!firstName.trim()) { setErr("name"); return; }
         if (!isValidEmail(email)) { setErr("email"); return; }
-        submitToKit(email, firstName);
-        try { localStorage.setItem(FREE_FLAGS.subscribed, "true"); } catch (e) {}
-        onDone();
+        if (busy) return;
+        setBusy(true);
+        submitToKit(email, firstName).then((r) => {
+          setBusy(false);
+          if (r.state === "check") setCheckUrl(r.url);
+          else if (r.state === "refused") setErr("email");
+          else finish();
+        });
       };
       return (
         <div className="overlay" style={{ zIndex: 200 }} role="dialog" aria-modal="true" aria-label="Add your email to continue" ref={(el) => { if (el && !el.__etlSeen) { el.__etlSeen = true; if (window.etlEnsureVisible) window.etlEnsureVisible(el.firstElementChild || el); } }}>
           <div className="bg-panel text-ink w-full p-6 sm:p-7" style={{ border: "1px solid var(--rule)", maxWidth: 440, position: "relative" }}>
             <h2 className="font-display font-bold text-2xl leading-tight mb-2">Add your email to continue</h2>
+            {checkUrl ? (<>
+              <p className="text-sm text-mute leading-relaxed mb-4">One quick check to finish signing up.</p>
+              <KitCheck url={checkUrl} onDone={finish} />
+            </>) : (<>
             <p className="text-sm text-mute leading-relaxed mb-4">We'll send you the Ear Training Guide, and you can keep practicing for free.</p>
             <div className="flex flex-col gap-2">
               <input type="text" autoComplete="given-name" placeholder="First name" value={firstName}
@@ -1562,7 +1625,8 @@
             </div>
             {err === "name" && <div className="mt-2" style={{ fontSize: 11, color: "var(--hot)" }}>Please add your first name.</div>}
             {err === "email" && <div className="mt-2" style={{ fontSize: 11, color: "var(--hot)" }}>That doesn't look like an email address.</div>}
-            <button onClick={submit} className="btn btn-solid w-full mt-4">Continue</button>
+            <button onClick={submit} className="btn btn-solid w-full mt-4">{busy ? "One moment" : "Continue"}</button>
+            </>)}
           </div>
         </div>
       );
