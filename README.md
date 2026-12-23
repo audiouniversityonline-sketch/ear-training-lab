@@ -1,26 +1,19 @@
 # Ear Training Lab
 
-An interactive EQ ear-training tool for [Audio University](https://www.youtube.com/@AudioUniversity). Single-page apps, no build step (React + Babel via CDN). Learners train their ears to identify frequency boosts and cuts across a 15-week curriculum. The free sample is the lead magnet; the full course is for members.
+An interactive EQ ear-training tool for [Audio University](https://www.youtube.com/@AudioUniversity). Single-page apps, no build step (React + Babel via CDN). Learners train their ears to identify frequency boosts and cuts across a 15-week curriculum.
 
 ## Files
 
-- **`index.html`** — the **free** lead-magnet app, served at the site root. Loads `curriculum-free.json`.
-- **`full.html`** — the **paid** app: full 15-week Level 1 curriculum, manual practice, multi-filter rounds. Loads `curriculum.json`.
+- **`lab.html`** — the current app (EQ + Compression in one file). `index.html`, `full.html` and `compression.html` are retired and redirect to it.
 - **`curriculum.json` / `curriculum-free.json`** — the task curricula. **These are the files to edit when changing or adding tasks.** Schema: `{ schemaVersion, levels: [...], lockedLevels: [...] }`. Each app has an inline fallback if the fetch fails.
 - **`sources/`** — optional curated WAV library for the full app's Source Material picker (drop in WAVs named per `sources/README.md`). The default pink-noise source and custom uploads work without these.
 - **`design-system.css`** — the canonical Audio University interactive-tool design tokens + component recipes, shared across the training-tool suite. The apps stay self-contained and copy from this; treat it as the source of truth.
-- **`HANDOFF.md`** — full project state and history for a fresh session.
 
 ## Hosting
 
-Served via GitHub Pages and embedded in an iframe on the Audio University Circle community. The member page (full app) is gated to an access group; the free page is open as a lead magnet.
-
-- Free app: `https://audiouniversityonline-sketch.github.io/ear-training-lab/`
-- Full app: `https://audiouniversityonline-sketch.github.io/ear-training-lab/full.html`
+Served via GitHub Pages and embedded in an iframe on the Audio University Circle community. The settings for each Circle page, and the project history, are kept in Audio University's private project files, not here.
 
 A commit to `main` auto-deploys to the live Pages URL within about a minute. That is the whole content pipeline: edit a curriculum file (or the app), commit, and it is live.
-
-> **Note:** `lab.html` is the current unified app (EQ + Compression in one file) and is what the Circle pages embed today — members at `lab.html`, free visitors at `lab.html?free=1`. The standalone `index.html` / `full.html` above are the earlier EQ-only apps.
 
 ## Developing safely (staging → production)
 
@@ -32,9 +25,7 @@ Because Pages deploys from `main`, **anything pushed to `main` is live immediate
 **The loop:**
 
 1. **Edit `staging.html`** and test it locally (open the file directly, or `python3 -m http.server` then visit `staging.html`). The app is a single file with no build step, so local behavior matches production exactly.
-2. **Test it like it's real (optional but recommended):** commit/push, then embed the private staging URL in a *hidden* Circle page (a draft, or an admin-only space) to try it inside the real iframe and on real devices:
-   - Members view: `https://audiouniversityonline-sketch.github.io/ear-training-lab/staging.html`
-   - Free view: `https://audiouniversityonline-sketch.github.io/ear-training-lab/staging.html?free=1`
+2. **Test it like it's real (optional but recommended):** commit/push, then embed the private staging URL in a *hidden* Circle page (a draft, or an admin-only space) to try it inside the real iframe and on real devices.
 3. **Promote when happy:**
    ```sh
    ./promote.sh "what changed"          # copy staging → production, commit, push
